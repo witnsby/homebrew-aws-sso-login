@@ -62,6 +62,14 @@ make run            # update Formula/aws-sso-login.rb to the latest release
 RELEASE_TAG=v0.3.0 make run   # ... or to a specific release
 ```
 
+Without a token the updater calls the GitHub API unauthenticated, which is limited to 60 requests per hour per IP address. To use the higher authenticated limit, set `GITHUB_TOKEN` (CI passes its workflow token the same way):
+
+```bash
+GITHUB_TOKEN=$(gh auth token) make run
+```
+
+A stale `GITHUB_TOKEN` in your shell makes the run fail with `401 Unauthorized: Bad credentials`; unset it or use a valid token. When the release request fails, the error includes GitHub's reason, such as `API rate limit exceeded`.
+
 ### Run tests
 
 ```bash
