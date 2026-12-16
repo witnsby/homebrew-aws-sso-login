@@ -45,6 +45,8 @@ jobs:
       - name: Run
         env:
           RELEASE_TAG: ${{ inputs.tag }}
+          # Authenticated API requests are not limited by the runner's IP.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: make run
 
       - name: Commit and push changes

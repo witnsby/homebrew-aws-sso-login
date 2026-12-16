@@ -31,7 +31,7 @@ The repo has two responsibilities:
 ### Updating the Formula
 
 The Go updater (`src/main.go`) does the following:
-1. Calls the GitHub API for the release named by `RELEASE_TAG`, or the latest release of `witnsby/aws-sso-login` when it is empty.
+1. Calls the GitHub API for the release named by `RELEASE_TAG`, or the latest release of `witnsby/aws-sso-login` when it is empty. The request sends `GITHUB_TOKEN` as a bearer token when it is set (CI passes the workflow token, so runs are not limited by the runner's IP) and is unauthenticated otherwise. A failed request reports the HTTP status and GitHub's message.
 2. Downloads the four platform binaries (`darwin_amd64`, `darwin_arm64`, `linux_amd64`, `linux_arm64`) and exits non-zero when the release or any binary is missing.
 3. Computes the SHA256 of each binary.
 4. Regenerates `Formula/aws-sso-login.rb` with the new version, URLs, and checksums.
