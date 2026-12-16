@@ -24,6 +24,11 @@ const (
 	// unauthenticated requests. The Fetch Release workflow sets it to its
 	// workflow token so runs are not limited by the runner's IP address.
 	tokenEnv = "GITHUB_TOKEN"
+
+	// maxErrorBody bounds how much of a failed response is read, and
+	// maxReasonLen how much of GitHub's reason ends up in the error.
+	maxErrorBody = 4 << 10
+	maxReasonLen = 200
 )
 
 // wantedAssets are the release binaries the formula installs.
@@ -79,6 +84,9 @@ func fetchRelease(apiBase, repo, tag, token string) (*Release, error) {
 		return nil, fmt.Errorf("release %s not found in %s", name, repo)
 	}
 	if resp.StatusCode != http.StatusOK {
+		if reason := errorReason(resp.Body); reason != "" {
+			return nil, fmt.Errorf("fetch release %s of %s: %s: %s", name, repo, resp.Status, reason)
+		}
 		return nil, fmt.Errorf("fetch release %s of %s: %s", name, repo, resp.Status)
 	}
 
@@ -98,6 +106,28 @@ func fetchRelease(apiBase, repo, tag, token string) (*Release, error) {
 	}
 
 	return &release, nil
+}
+
+// errorReason returns GitHub's explanation of a failed API request: the
+// "message" field of its JSON error, or else the start of the body, on one
+// line and cut to maxReasonLen runes.
+func errorReason(body io.Reader) string {
+	data, err := io.ReadAll(io.LimitReader(body, maxErrorBody))
+	if err != nil && len(data) == 0 {
+		return ""
+	}
+	var apiErr struct {
+		Message string `json:"message"`
+	}
+	reason := string(data)
+	if json.Unmarshal(data, &apiErr) == nil && apiErr.Message != "" {
+		reason = apiErr.Message
+	}
+	reason = strings.Join(strings.Fields(reason), " ")
+	if r := []rune(reason); len(r) > maxReasonLen {
+		reason = string(r[:maxReasonLen])
+	}
+	return reason
 }
 
 // selectAssets returns the wanted binaries of the release by name and fails

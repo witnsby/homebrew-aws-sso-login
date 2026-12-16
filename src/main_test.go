@@ -123,6 +123,63 @@ func TestFetchReleaseAuthorization(t *testing.T) {
 	}
 }
 
+// errorServer answers every request with the given status and body.
+func errorServer(t *testing.T, status int, body string) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(status)
+		if _, err := w.Write([]byte(body)); err != nil {
+			t.Errorf("write: %v", err)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestFetchReleaseRateLimited(t *testing.T) {
+	srv := errorServer(t, http.StatusForbidden, `{"message":"API rate limit exceeded for 203.0.113.7.","documentation_url":"https://docs.github.com/rest"}`)
+	_, err := fetchRelease(srv.URL, repo, "", "test-token")
+	if err == nil {
+		t.Fatal("err = nil, want rate limit error")
+	}
+	want := "fetch release latest of " + repo + ": 403 Forbidden: API rate limit exceeded"
+	if !strings.Contains(err.Error(), want) {
+		t.Errorf("err = %q, want it to contain %q", err, want)
+	}
+	if strings.Contains(err.Error(), "test-token") {
+		t.Errorf("err = %q contains the token", err)
+	}
+}
+
+func TestFetchReleaseNonJSONError(t *testing.T) {
+	body := "<html>\n<body>" + strings.Repeat("Bad gateway ", 100) + "</body></html>"
+	srv := errorServer(t, http.StatusBadGateway, body)
+	_, err := fetchRelease(srv.URL, repo, "v0.4.0", "")
+	if err == nil {
+		t.Fatal("err = nil, want bad gateway error")
+	}
+	prefix := "fetch release v0.4.0 of " + repo + ": 502 Bad Gateway: "
+	if !strings.HasPrefix(err.Error(), prefix) {
+		t.Fatalf("err = %q, want prefix %q", err, prefix)
+	}
+	reason := strings.TrimPrefix(err.Error(), prefix)
+	if n := len([]rune(reason)); n == 0 || n > maxReasonLen {
+		t.Errorf("reason has %d runes, want 1..%d: %q", n, maxReasonLen, reason)
+	}
+	if strings.Contains(reason, "\n") {
+		t.Errorf("reason %q spans lines", reason)
+	}
+}
+
+func TestFetchReleaseEmptyErrorBody(t *testing.T) {
+	srv := errorServer(t, http.StatusInternalServerError, "")
+	_, err := fetchRelease(srv.URL, repo, "", "")
+	want := "fetch release latest of " + repo + ": 500 Internal Server Error"
+	if err == nil || err.Error() != want {
+		t.Fatalf("err = %v, want %q", err, want)
+	}
+}
+
 func TestSelectAssets(t *testing.T) {
 	rel := fullRelease("v0.4.0")
 	assets, err := selectAssets(&rel)
