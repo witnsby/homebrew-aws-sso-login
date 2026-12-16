@@ -58,7 +58,7 @@ func TestFetchReleaseByTag(t *testing.T) {
 		"latest": fullRelease("v0.5.0"),
 		"v0.4.0": fullRelease("v0.4.0"),
 	})
-	rel, err := fetchRelease(srv.URL, repo, "v0.4.0")
+	rel, err := fetchRelease(srv.URL, repo, "v0.4.0", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestFetchReleaseByTag(t *testing.T) {
 
 func TestFetchLatestRelease(t *testing.T) {
 	srv := releaseServer(t, map[string]Release{"latest": fullRelease("v0.5.0")})
-	rel, err := fetchRelease(srv.URL, repo, "")
+	rel, err := fetchRelease(srv.URL, repo, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestFetchLatestRelease(t *testing.T) {
 
 func TestFetchUnknownTag(t *testing.T) {
 	srv := releaseServer(t, map[string]Release{"latest": fullRelease("v0.5.0")})
-	_, err := fetchRelease(srv.URL, repo, "v9.9.9")
+	_, err := fetchRelease(srv.URL, repo, "v9.9.9", "")
 	if err == nil || !strings.Contains(err.Error(), "release v9.9.9 not found") {
 		t.Fatalf("err = %v, want release v9.9.9 not found", err)
 	}
@@ -88,9 +88,38 @@ func TestFetchUnknownTag(t *testing.T) {
 
 func TestFetchReleaseWithoutAssets(t *testing.T) {
 	srv := releaseServer(t, map[string]Release{"v0.4.0": {TagName: "v0.4.0"}})
-	_, err := fetchRelease(srv.URL, repo, "v0.4.0")
+	_, err := fetchRelease(srv.URL, repo, "v0.4.0", "")
 	if err == nil || !strings.Contains(err.Error(), "has no assets") {
 		t.Fatalf("err = %v, want has no assets", err)
+	}
+}
+
+func TestFetchReleaseAuthorization(t *testing.T) {
+	tests := []struct {
+		name  string
+		token string
+		want  string
+	}{
+		{"with token", "test-token", "Bearer test-token"},
+		{"without token", "", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				got = r.Header.Get("Authorization")
+				if err := json.NewEncoder(w).Encode(fullRelease("v0.5.0")); err != nil {
+					t.Errorf("encode: %v", err)
+				}
+			}))
+			t.Cleanup(srv.Close)
+			if _, err := fetchRelease(srv.URL, repo, "", tt.token); err != nil {
+				t.Fatal(err)
+			}
+			if got != tt.want {
+				t.Errorf("Authorization = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }
 

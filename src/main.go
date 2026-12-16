@@ -20,6 +20,10 @@ const (
 	// releaseTagEnv names the release to package; empty means the latest
 	// release. The Fetch Release workflow sets it from its "tag" input.
 	releaseTagEnv = "RELEASE_TAG"
+	// tokenEnv names the token sent with GitHub API requests; empty means
+	// unauthenticated requests. The Fetch Release workflow sets it to its
+	// workflow token so runs are not limited by the runner's IP address.
+	tokenEnv = "GITHUB_TOKEN"
 )
 
 // wantedAssets are the release binaries the formula installs.
@@ -51,13 +55,21 @@ func releaseURL(apiBase, repo, tag string) string {
 }
 
 // fetchRelease fetches the release with the given tag, or the latest release
-// when tag is empty.
-func fetchRelease(apiBase, repo, tag string) (*Release, error) {
+// when tag is empty. A non-empty token is sent as a bearer token.
+func fetchRelease(apiBase, repo, tag, token string) (*Release, error) {
 	name := tag
 	if name == "" {
 		name = "latest"
 	}
-	resp, err := http.Get(releaseURL(apiBase, repo, tag))
+	req, err := http.NewRequest(http.MethodGet, releaseURL(apiBase, repo, tag), nil)
+	if err != nil {
+		return nil, fmt.Errorf("fetch release %s of %s: %w", name, repo, err)
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("fetch release %s of %s: %w", name, repo, err)
 	}
@@ -213,7 +225,7 @@ end
 }
 
 func run() error {
-	release, err := fetchRelease(githubAPI, repo, os.Getenv(releaseTagEnv))
+	release, err := fetchRelease(githubAPI, repo, os.Getenv(releaseTagEnv), os.Getenv(tokenEnv))
 	if err != nil {
 		return err
 	}
