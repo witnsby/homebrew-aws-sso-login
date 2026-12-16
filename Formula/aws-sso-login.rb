@@ -1,28 +1,28 @@
 class AwsSsoLogin < Formula
   desc "CLI that streamlines AWS SSO authentication and credentials management"
   homepage "https://github.com/witnsby/aws-sso-login"
-  version "0.3.0"
+  version "0.3.1"
   license "Apache-2.0"
 
   on_macos do
     on_intel do
-      url "https://github.com/witnsby/aws-sso-login/releases/download/v0.3.0/aws-sso-login_darwin_amd64"
-      sha256 "33ddd21955b6d65c6d8237012e5119615590979ce0b157159eb3a47000243c68"
+      url "https://github.com/witnsby/aws-sso-login/releases/download/v0.3.1/aws-sso-login_darwin_amd64"
+      sha256 "a7060db33ac83023de11b1101acbe01f950910dbae885c84f0e6f44c2818b9dc"
     end
     on_arm do
-      url "https://github.com/witnsby/aws-sso-login/releases/download/v0.3.0/aws-sso-login_darwin_arm64"
-      sha256 "4ddf7e4e6f4f9bae4db2cc9621af9f89edfd7fd3edb3bcc79e1a96d44537cb26"
+      url "https://github.com/witnsby/aws-sso-login/releases/download/v0.3.1/aws-sso-login_darwin_arm64"
+      sha256 "147f7a956a3e4d821b88f0983dddff102f4906879f2f5ef6cd48ef3c5f60cb30"
     end
   end
 
   on_linux do
     on_intel do
-      url "https://github.com/witnsby/aws-sso-login/releases/download/v0.3.0/aws-sso-login_linux_amd64"
-      sha256 "46053fdb4e2c6fcf0517a232c85df950691bf4342aa46bc7716b1c1cf0dfd3ec"
+      url "https://github.com/witnsby/aws-sso-login/releases/download/v0.3.1/aws-sso-login_linux_amd64"
+      sha256 "9866157a5abc84a9ddb27c3d8febab7245ca2ac871a88c72879357fc393ded41"
     end
     on_arm do
-      url "https://github.com/witnsby/aws-sso-login/releases/download/v0.3.0/aws-sso-login_linux_arm64"
-      sha256 "e80b4e54c0169cefd80c5360955cf89026f1e7c85d675eed8865ec58af631baa"
+      url "https://github.com/witnsby/aws-sso-login/releases/download/v0.3.1/aws-sso-login_linux_arm64"
+      sha256 "affc21ba3498bf1c458a43db2e9a887784cbf3347e183c29e5a82f198f1c1084"
     end
   end
 
